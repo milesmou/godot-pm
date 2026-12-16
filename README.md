@@ -15,7 +15,7 @@ UPM 风格的纯编辑器内 Godot 4 包管理器。业务工程只需内置 `ad
 
 ## 快速开始
 
-1. 将 `addons/godot-pm/` 放入目标 Godot 工程并启用插件（在 `project.godot` 的 `[editor_plugins]` 中启用 `res://addons/godot-pm/plugin.cfg`）。
+1. 在 Godot 编辑器「素材库（AssetLib）」搜索并安装 **`godot-pm`**（或下载本仓库 `v1.0.0` Release 归档解压，仅包含 `addons/godot-pm/` 与 `LICENSE`），然后在「项目 → 项目设置 → 插件」中启用 `godot-pm`。
 2. 在工程根目录创建 `packages.json`（或通过「项目 → 工具 → 包管理器 (godot-pm)」点击「初始化清单」）：
 
 ```json

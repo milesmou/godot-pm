@@ -1,1 +1,7 @@
 * text=auto eol=lf
+
+# Exclude non-addon files from GitHub release archives (Godot Asset Library)
+/.* export-ignore
+/project.godot export-ignore
+/test/ export-ignore
+/README.md export-ignore
