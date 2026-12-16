@@ -3,6 +3,7 @@ extends RefCounted
 ## Git and filesystem operations for godot-pm.
 
 const SELF_ADDON_PATH := "addons/godot-pm"
+const GITHUB_PROXY := "https://gh-proxy.com/"
 
 
 static func run_git(args: PackedStringArray, cwd: String = "") -> Dictionary:
@@ -42,7 +43,7 @@ static func cache_repo_dir(cache_root: String, url: String) -> String:
 	return cache_root.path_join("%s-%s" % [safe_slug, digest])
 
 
-static func apply_github_proxy(url: String, proxy_prefix: String) -> String:
+static func apply_github_proxy(url: String, proxy_prefix: String = GITHUB_PROXY) -> String:
 	var cleaned_url := url.strip_edges()
 	var proxy := proxy_prefix.strip_edges()
 	if proxy.is_empty() or cleaned_url.is_empty():
@@ -64,7 +65,7 @@ static func ensure_git_checkout(
 	ref_value: String,
 	locked_commit: String = "",
 	prefer_locked: bool = true,
-	github_proxy: String = "",
+	github_proxy: String = GITHUB_PROXY,
 ) -> Dictionary:
 	var proxied := apply_github_proxy(url, github_proxy)
 	if proxied != url:

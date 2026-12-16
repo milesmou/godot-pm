@@ -7,7 +7,6 @@ const MANIFEST_FILE := "packages/packages.json"
 const LOCK_FILE := "packages/packages-lock.json"
 const LOCAL_FILE := "packages/packages.local.json"
 const GDIGNORE_FILE := "packages/.gdignore"
-const DEFAULT_GITHUB_PROXY := "https://gh-proxy.com/"
 const STATE_REL_PATH := ".godot/godot-pm/state.json"
 const CACHE_REL_PATH := ".godot/godot-pm/cache"
 const SCHEMA_VERSION := 1
@@ -58,8 +57,6 @@ static func load_manifest(project_root: String) -> Dictionary:
 		data["auto_sync_on_open"] = bool(parsed["auto_sync_on_open"])
 	if parsed.has("auto_restart_on_sync"):
 		data["auto_restart_on_sync"] = bool(parsed["auto_restart_on_sync"])
-	if parsed.has("github_proxy"):
-		data["github_proxy"] = normalize_proxy_url(str(parsed["github_proxy"]))
 	var deps := {}
 	if parsed.get("dependencies") is Dictionary:
 		var raw_deps: Dictionary = parsed["dependencies"]
@@ -106,61 +103,15 @@ static func load_local_overrides(project_root: String) -> Dictionary:
 
 static func save_local_overrides(project_root: String, overrides: Dictionary) -> Error:
 	var path := local_path(project_root)
-	var existing := _read_json_dict(path) if FileAccess.file_exists(path) else {}
-	var has_proxy := existing.has("github_proxy")
-	if overrides.is_empty() and not has_proxy:
+	if overrides.is_empty():
 		if FileAccess.file_exists(path):
 			return DirAccess.remove_absolute(path)
 		return OK
 	_ensure_packages_gdignore(project_root)
-	var payload := {
+	return _write_json_dict(path, {
 		"schema_version": SCHEMA_VERSION,
 		"overrides": overrides,
-	}
-	if has_proxy:
-		payload["github_proxy"] = str(existing["github_proxy"])
-	return _write_json_dict(path, payload)
-
-
-static func get_effective_github_proxy(project_root: String) -> String:
-	var lpath := local_path(project_root)
-	if FileAccess.file_exists(lpath):
-		var local_data := _read_json_dict(lpath)
-		if local_data.has("github_proxy"):
-			return normalize_proxy_url(str(local_data["github_proxy"]))
-	var manifest := load_manifest(project_root)
-	return normalize_proxy_url(str(manifest.get("github_proxy", "")))
-
-
-static func set_local_github_proxy(project_root: String, proxy_url: String) -> Error:
-	var path := local_path(project_root)
-	var overrides := load_local_overrides(project_root)
-	var normalized := normalize_proxy_url(proxy_url)
-	var manifest := load_manifest(project_root)
-	var manifest_proxy := normalize_proxy_url(str(manifest.get("github_proxy", "")))
-
-	# If clearing local proxy and manifest has no proxy and no overrides, remove local file cleanly.
-	if normalized.is_empty() and manifest_proxy.is_empty() and overrides.is_empty():
-		if FileAccess.file_exists(path):
-			return DirAccess.remove_absolute(path)
-		return OK
-
-	_ensure_packages_gdignore(project_root)
-	var payload := {
-		"schema_version": SCHEMA_VERSION,
-		"github_proxy": normalized,
-		"overrides": overrides,
-	}
-	return _write_json_dict(path, payload)
-
-
-static func normalize_proxy_url(raw: String) -> String:
-	var p := raw.strip_edges()
-	if p.is_empty():
-		return ""
-	if not p.ends_with("/"):
-		p += "/"
-	return p
+	})
 
 
 static func load_lockfile(project_root: String) -> Dictionary:

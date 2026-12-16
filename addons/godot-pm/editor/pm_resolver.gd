@@ -15,7 +15,7 @@ static func resolve_all(
 ) -> Dictionary:
 	var update_all := bool(options.get("update_all", false))
 	var update_packages: Array = options.get("update_packages", [])
-	var github_proxy := str(options.get("github_proxy", PmManifest.get_effective_github_proxy(project_root)))
+	var github_proxy := str(options.get("github_proxy", PmGit.GITHUB_PROXY))
 	var log_lines: Array[String] = []
 
 	var direct_deps: Dictionary = manifest.get("dependencies", {})
