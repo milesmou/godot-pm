@@ -1,0 +1,5 @@
+.godot/
+.env.local
+packages.local.json
+.DS_Store
+Thumbs.db
