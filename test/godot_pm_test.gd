@@ -1,5 +1,6 @@
 extends SceneTree
 
+const PmI18n = preload("res://addons/godot-pm/editor/pm_i18n.gd")
 const PmManifest = preload("res://addons/godot-pm/editor/pm_manifest.gd")
 const PmGit = preload("res://addons/godot-pm/editor/pm_git.gd")
 const PmSync = preload("res://addons/godot-pm/editor/pm_sync.gd")
@@ -19,6 +20,7 @@ func _init() -> void:
 	failed = not _test_local_override_preserves_lockfile() or failed
 	failed = not _test_remove_and_safety() or failed
 	failed = not _test_plugin_cfg_metadata() or failed
+	failed = not _test_i18n_auto_locale() or failed
 
 	PmGit.remove_dir_recursive(_tmp_root)
 	if failed:
@@ -257,4 +259,29 @@ func _test_plugin_cfg_metadata() -> bool:
 	ok = _assert(str(cfg.get_value("plugin", "export_layout", "")) == "standard", "export_layout must be standard") and ok
 	var excl := str(cfg.get_value("plugin", "editor_exclude", ""))
 	ok = _assert(excl.contains("res://packages.json") and excl.contains("res://packages-lock.json") and excl.contains("res://packages.local.json"), "editor_exclude must list packages*.json") and ok
+	return ok
+
+
+func _test_i18n_auto_locale() -> bool:
+	var ok := true
+	# Ensure EN and ZH tables have identical keys.
+	for key in PmI18n.EN.keys():
+		ok = _assert(PmI18n.ZH.has(key), "ZH table missing key: " + str(key)) and ok
+	for key in PmI18n.ZH.keys():
+		ok = _assert(PmI18n.EN.has(key), "EN table missing key: " + str(key)) and ok
+
+	PmI18n.set_locale_override("en_US")
+	ok = _assert(not PmI18n.is_chinese(), "en_US should not be Chinese") and ok
+	ok = _assert(PmI18n.t("menu_item") == "Package Manager (godot-pm)", "EN menu_item") and ok
+	ok = _assert(PmI18n.t("status_sync_required", [2]) == "Sync required (2 change(s))", "EN formatted string") and ok
+
+	PmI18n.set_locale_override("zh_CN")
+	ok = _assert(PmI18n.is_chinese(), "zh_CN should be Chinese") and ok
+	ok = _assert(PmI18n.t("menu_item") == "包管理器 (godot-pm)", "ZH menu_item") and ok
+	ok = _assert(PmI18n.t("status_sync_required", [2]) == "需要同步（2 项变更）", "ZH formatted string") and ok
+
+	PmI18n.set_locale_override("zh_TW")
+	ok = _assert(PmI18n.is_chinese(), "zh_TW should be Chinese") and ok
+
+	PmI18n.set_locale_override("")
 	return ok

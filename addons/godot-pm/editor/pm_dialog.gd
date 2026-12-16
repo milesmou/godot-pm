@@ -2,11 +2,13 @@
 extends AcceptDialog
 ## UPM-style Package Manager UI dialog for godot-pm.
 
+const PmI18n = preload("pm_i18n.gd")
 const PmManifest = preload("pm_manifest.gd")
 const PmSync = preload("pm_sync.gd")
 
 var _tree: Tree
 var _detail_label: RichTextLabel
+var _log_title: Label
 var _log_box: TextEdit
 var _status_label: Label
 
@@ -23,15 +25,22 @@ var _btn_pkg_override: Button
 var _btn_pkg_clear_override: Button
 
 var _add_dialog: ConfirmationDialog
+var _add_lbl_name: Label
 var _add_name: LineEdit
+var _add_lbl_source_type: Label
 var _add_source_type: OptionButton
+var _add_lbl_source_url: Label
 var _add_source_url: LineEdit
+var _add_lbl_ref: Label
 var _add_ref_type: OptionButton
 var _add_ref_value: LineEdit
+var _add_lbl_include: Label
 var _add_include: LineEdit
+var _add_lbl_auto_enable: Label
 var _add_auto_enable: CheckBox
 
 var _override_dialog: ConfirmationDialog
+var _override_hint: Label
 var _override_path: LineEdit
 var _override_target_pkg: String = ""
 
@@ -43,24 +52,63 @@ var _restart_recommended: bool = false
 
 
 func _init() -> void:
-	title = "Godot Package Manager (godot-pm)"
 	min_size = Vector2i(880, 580)
-	ok_button_text = "Close"
 	_build_ui()
 	_build_add_dialog()
 	_build_override_dialog()
+	_apply_locale()
 
 
 func open() -> void:
+	_apply_locale()
 	refresh_view()
 	popup_centered(Vector2i(920, 620))
 
 
 func start_startup_sync() -> void:
+	_apply_locale()
 	refresh_view()
 	popup_centered(Vector2i(920, 620))
-	_append_log("[godot-pm] Missing or updated dependencies detected. Starting automatic sync...")
+	_append_log(PmI18n.t("log_startup_sync"))
 	_run_sync_async({}, true)
+
+
+func _apply_locale() -> void:
+	title = PmI18n.t("dialog_title")
+	ok_button_text = PmI18n.t("btn_close")
+
+	_btn_init.text = PmI18n.t("btn_init")
+	_btn_sync.text = PmI18n.t("btn_sync")
+	_btn_update_all.text = PmI18n.t("btn_update_all")
+	_btn_add.text = PmI18n.t("btn_add")
+	_btn_refresh.text = PmI18n.t("btn_refresh")
+	_btn_restart.text = PmI18n.t("btn_restart")
+
+	_tree.set_column_title(0, PmI18n.t("col_package"))
+	_tree.set_column_title(1, PmI18n.t("col_ref"))
+	_tree.set_column_title(2, PmI18n.t("col_status"))
+
+	_btn_pkg_update.text = PmI18n.t("btn_pkg_update")
+	_btn_pkg_remove.text = PmI18n.t("btn_pkg_remove")
+	_btn_pkg_override.text = PmI18n.t("btn_pkg_override")
+	_btn_pkg_clear_override.text = PmI18n.t("btn_pkg_clear_override")
+	_log_title.text = PmI18n.t("label_log")
+
+	_add_dialog.title = PmI18n.t("add_title")
+	_add_dialog.ok_button_text = PmI18n.t("add_ok")
+	_add_lbl_name.text = PmI18n.t("add_name")
+	_add_lbl_source_type.text = PmI18n.t("add_source_type")
+	_add_source_type.set_item_text(0, PmI18n.t("add_source_git"))
+	_add_source_type.set_item_text(1, PmI18n.t("add_source_local"))
+	_add_lbl_source_url.text = PmI18n.t("add_source_url")
+	_add_lbl_ref.text = PmI18n.t("add_ref")
+	_add_lbl_include.text = PmI18n.t("add_include")
+	_add_lbl_auto_enable.text = PmI18n.t("add_auto_enable")
+	_add_auto_enable.text = PmI18n.t("add_auto_enable_cb")
+
+	_override_dialog.title = PmI18n.t("override_title")
+	_override_dialog.ok_button_text = PmI18n.t("override_ok")
+	_override_hint.text = PmI18n.t("override_hint")
 
 
 func refresh_view() -> void:
@@ -95,14 +143,14 @@ func refresh_view() -> void:
 	_update_details()
 
 	if not has_manifest:
-		_status_label.text = "No packages.json found. Click 'Init Manifest' or '+ Add Package' to get started."
+		_status_label.text = PmI18n.t("status_no_manifest")
 	else:
 		var check := PmSync.needs_sync(root)
 		if bool(check["needed"]):
 			var reasons: Array = check["reasons"]
-			_status_label.text = "Sync required (%d change(s))" % reasons.size()
+			_status_label.text = PmI18n.t("status_sync_required", [reasons.size()])
 		else:
-			_status_label.text = "All dependencies up to date (%d package(s))" % _entries.size()
+			_status_label.text = PmI18n.t("status_up_to_date", [_entries.size()])
 
 
 func _build_ui() -> void:
@@ -118,27 +166,22 @@ func _build_ui() -> void:
 	root_vbox.add_child(toolbar)
 
 	_btn_init = Button.new()
-	_btn_init.text = "Init Manifest"
 	_btn_init.pressed.connect(_on_init_pressed)
 	toolbar.add_child(_btn_init)
 
 	_btn_sync = Button.new()
-	_btn_sync.text = "Sync"
 	_btn_sync.pressed.connect(_on_sync_pressed)
 	toolbar.add_child(_btn_sync)
 
 	_btn_update_all = Button.new()
-	_btn_update_all.text = "Update All"
 	_btn_update_all.pressed.connect(_on_update_all_pressed)
 	toolbar.add_child(_btn_update_all)
 
 	_btn_add = Button.new()
-	_btn_add.text = "+ Add Package"
 	_btn_add.pressed.connect(_on_add_pressed)
 	toolbar.add_child(_btn_add)
 
 	_btn_refresh = Button.new()
-	_btn_refresh.text = "Refresh"
 	_btn_refresh.pressed.connect(refresh_view)
 	toolbar.add_child(_btn_refresh)
 
@@ -147,7 +190,6 @@ func _build_ui() -> void:
 	toolbar.add_child(spacer)
 
 	_btn_restart = Button.new()
-	_btn_restart.text = "Restart Editor"
 	_btn_restart.visible = false
 	_btn_restart.pressed.connect(_on_restart_pressed)
 	toolbar.add_child(_btn_restart)
@@ -165,9 +207,6 @@ func _build_ui() -> void:
 	_tree.columns = 3
 	_tree.hide_root = true
 	_tree.column_titles_visible = true
-	_tree.set_column_title(0, "Package")
-	_tree.set_column_title(1, "Ref / Source")
-	_tree.set_column_title(2, "Status")
 	_tree.set_column_expand_ratio(0, 3)
 	_tree.set_column_expand_ratio(1, 3)
 	_tree.set_column_expand_ratio(2, 2)
@@ -194,33 +233,28 @@ func _build_ui() -> void:
 	right_vbox.add_child(pkg_actions)
 
 	_btn_pkg_update = Button.new()
-	_btn_pkg_update.text = "Update Package"
 	_btn_pkg_update.disabled = true
 	_btn_pkg_update.pressed.connect(_on_pkg_update_pressed)
 	pkg_actions.add_child(_btn_pkg_update)
 
 	_btn_pkg_remove = Button.new()
-	_btn_pkg_remove.text = "Remove"
 	_btn_pkg_remove.disabled = true
 	_btn_pkg_remove.pressed.connect(_on_pkg_remove_pressed)
 	pkg_actions.add_child(_btn_pkg_remove)
 
 	_btn_pkg_override = Button.new()
-	_btn_pkg_override.text = "Local Override..."
 	_btn_pkg_override.disabled = true
 	_btn_pkg_override.pressed.connect(_on_pkg_override_pressed)
 	pkg_actions.add_child(_btn_pkg_override)
 
 	_btn_pkg_clear_override = Button.new()
-	_btn_pkg_clear_override.text = "Clear Override"
 	_btn_pkg_clear_override.visible = false
 	_btn_pkg_clear_override.pressed.connect(_on_pkg_clear_override_pressed)
 	pkg_actions.add_child(_btn_pkg_clear_override)
 
 	# Logs
-	var log_title := Label.new()
-	log_title.text = "Sync Log"
-	root_vbox.add_child(log_title)
+	_log_title = Label.new()
+	root_vbox.add_child(_log_title)
 
 	_log_box = TextEdit.new()
 	_log_box.editable = false
@@ -235,8 +269,6 @@ func _build_ui() -> void:
 
 func _build_add_dialog() -> void:
 	_add_dialog = ConfirmationDialog.new()
-	_add_dialog.title = "Add Package Dependency"
-	_add_dialog.ok_button_text = "Add & Sync"
 	_add_dialog.min_size = Vector2i(540, 320)
 	_add_dialog.confirmed.connect(_on_add_confirmed)
 	add_child(_add_dialog)
@@ -247,22 +279,26 @@ func _build_add_dialog() -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	_add_dialog.add_child(grid)
 
-	_add_name = _add_form_line(grid, "Package Name (kebab-case):", "godot-minigame")
+	_add_lbl_name = Label.new()
+	grid.add_child(_add_lbl_name)
+	_add_name = _create_line_edit("godot-minigame")
+	grid.add_child(_add_name)
 
-	var src_lbl := Label.new()
-	src_lbl.text = "Source Type:"
-	grid.add_child(src_lbl)
+	_add_lbl_source_type = Label.new()
+	grid.add_child(_add_lbl_source_type)
 	_add_source_type = OptionButton.new()
-	_add_source_type.add_item("Git Repository", 0)
-	_add_source_type.add_item("Local Path (local)", 1)
+	_add_source_type.add_item("Git", 0)
+	_add_source_type.add_item("Local", 1)
 	_add_source_type.item_selected.connect(_on_add_source_type_changed)
 	grid.add_child(_add_source_type)
 
-	_add_source_url = _add_form_line(grid, "Git URL / Local Path:", "https://github.com/owner/repo.git")
+	_add_lbl_source_url = Label.new()
+	grid.add_child(_add_lbl_source_url)
+	_add_source_url = _create_line_edit("https://github.com/owner/repo.git")
+	grid.add_child(_add_source_url)
 
-	var ref_lbl := Label.new()
-	ref_lbl.text = "Git Ref:"
-	grid.add_child(ref_lbl)
+	_add_lbl_ref = Label.new()
+	grid.add_child(_add_lbl_ref)
 	var ref_row := HBoxContainer.new()
 	ref_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_child(ref_row)
@@ -271,50 +307,41 @@ func _build_add_dialog() -> void:
 	_add_ref_type.add_item("tag", 1)
 	_add_ref_type.add_item("commit", 2)
 	ref_row.add_child(_add_ref_type)
-	_add_ref_value = LineEdit.new()
-	_add_ref_value.placeholder_text = "main / v1.0.0 / commit hash"
+	_add_ref_value = _create_line_edit("main / v1.0.0 / commit hash")
 	_add_ref_value.text = "main"
-	_add_ref_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ref_row.add_child(_add_ref_value)
 
-	_add_include = _add_form_line(grid, "Include Paths (comma-separated, optional):", "addons/godot-minigame")
+	_add_lbl_include = Label.new()
+	grid.add_child(_add_lbl_include)
+	_add_include = _create_line_edit("addons/godot-minigame")
+	grid.add_child(_add_include)
 
-	var en_lbl := Label.new()
-	en_lbl.text = "Auto Enable:"
-	grid.add_child(en_lbl)
+	_add_lbl_auto_enable = Label.new()
+	grid.add_child(_add_lbl_auto_enable)
 	_add_auto_enable = CheckBox.new()
 	_add_auto_enable.button_pressed = true
-	_add_auto_enable.text = "Enable installed plugins automatically in project.godot"
 	grid.add_child(_add_auto_enable)
 
 
 func _build_override_dialog() -> void:
 	_override_dialog = ConfirmationDialog.new()
-	_override_dialog.title = "Set Local Override (packages.local.json)"
-	_override_dialog.ok_button_text = "Save & Sync"
 	_override_dialog.min_size = Vector2i(520, 140)
 	_override_dialog.confirmed.connect(_on_override_confirmed)
 	add_child(_override_dialog)
 
 	var vbox := VBoxContainer.new()
 	_override_dialog.add_child(vbox)
-	var hint := Label.new()
-	hint.text = "Enter a local repository path (relative to project root or absolute). Does not modify packages-lock.json:"
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox.add_child(hint)
-	_override_path = LineEdit.new()
-	_override_path.placeholder_text = "../godot-minigame"
+	_override_hint = Label.new()
+	_override_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(_override_hint)
+	_override_path = _create_line_edit("../godot-minigame")
 	vbox.add_child(_override_path)
 
 
-func _add_form_line(grid: GridContainer, label_text: String, placeholder: String) -> LineEdit:
-	var lbl := Label.new()
-	lbl.text = label_text
-	grid.add_child(lbl)
+func _create_line_edit(placeholder: String) -> LineEdit:
 	var le := LineEdit.new()
 	le.placeholder_text = placeholder
 	le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_child(le)
 	return le
 
 
@@ -337,7 +364,7 @@ func _on_tree_item_selected() -> void:
 func _update_details() -> void:
 	var entry := _find_entry(_selected_pkg)
 	if entry.is_empty():
-		_detail_label.text = "[color=gray]Select a package on the left to inspect its details.[/color]"
+		_detail_label.text = PmI18n.t("detail_empty")
 		_btn_pkg_update.disabled = true
 		_btn_pkg_remove.disabled = true
 		_btn_pkg_override.disabled = true
@@ -346,27 +373,29 @@ func _update_details() -> void:
 
 	var lines: Array[String] = []
 	lines.append("[b]%s[/b]" % entry["name"])
-	lines.append("Type: %s" % ("Direct" if bool(entry["direct"]) else ("Transitive (via %s)" % str(entry["requested_by"]))))
-	lines.append("Status: %s" % _status_text(str(entry["status"])))
+	var type_val := PmI18n.t("detail_type_direct") if bool(entry["direct"]) else PmI18n.t("detail_type_transitive", [str(entry["requested_by"])])
+	lines.append(PmI18n.t("detail_type", [type_val]))
+	lines.append(PmI18n.t("detail_status", [_status_text(str(entry["status"]))]))
 	if bool(entry["is_local_override"]):
-		lines.append("Local Override: [color=#f0c674]%s[/color]" % str(entry["override_local"]))
+		lines.append(PmI18n.t("detail_override", [str(entry["override_local"])]))
 	if not str(entry["git"]).is_empty():
-		lines.append("Git: %s" % str(entry["git"]))
-		lines.append("Ref: %s (%s)" % [str(entry["ref"]) if not str(entry["ref"]).is_empty() else "HEAD", str(entry["ref_type"])])
+		lines.append(PmI18n.t("detail_git", [str(entry["git"])]))
+		var ref_str := str(entry["ref"]) if not str(entry["ref"]).is_empty() else "HEAD"
+		lines.append(PmI18n.t("detail_ref", [ref_str, str(entry["ref_type"])]))
 		if not str(entry["commit"]).is_empty():
-			lines.append("Locked Commit: %s" % str(entry["commit"]))
+			lines.append(PmI18n.t("detail_commit", [str(entry["commit"])]))
 	elif not str(entry["local"]).is_empty():
-		lines.append("Local Path: %s" % str(entry["local"]))
+		lines.append(PmI18n.t("detail_local", [str(entry["local"])]))
 
 	var inc: Array = entry["include"] if entry["include"] is Array else []
 	if not inc.is_empty():
-		lines.append("Include: %s" % ", ".join(inc))
+		lines.append(PmI18n.t("detail_include", [", ".join(inc)]))
 	var installed: Array = entry["installed_paths"] if entry["installed_paths"] is Array else []
 	if not installed.is_empty():
-		lines.append("Installed Paths: %s" % ", ".join(installed))
+		lines.append(PmI18n.t("detail_installed", [", ".join(installed)]))
 	var deps: Array = entry["dependencies"] if entry["dependencies"] is Array else []
 	if not deps.is_empty():
-		lines.append("Dependencies: %s" % ", ".join(deps))
+		lines.append(PmI18n.t("detail_deps", [", ".join(deps)]))
 
 	_detail_label.text = "\n".join(lines)
 
@@ -383,9 +412,9 @@ func _on_init_pressed() -> void:
 	if not PmManifest.has_manifest(root):
 		var err := PmManifest.save_manifest(root, PmManifest.create_default_manifest())
 		if err == OK:
-			_append_log("[godot-pm] Created res://packages.json")
+			_append_log(PmI18n.t("log_created_manifest"))
 		else:
-			_append_log("[error] Failed to create packages.json (%d)" % err)
+			_append_log(PmI18n.t("log_create_manifest_failed", [err]))
 	refresh_view()
 
 
@@ -413,7 +442,7 @@ func _on_add_confirmed() -> void:
 	var pkg_name := _add_name.text.strip_edges()
 	var src_val := _add_source_url.text.strip_edges()
 	if pkg_name.is_empty() or src_val.is_empty():
-		_append_log("[warn] Package name and source URL/path cannot be empty.")
+		_append_log(PmI18n.t("log_empty_fields"))
 		return
 	var spec := {"auto_enable": _add_auto_enable.button_pressed}
 	if _add_source_type.selected == 0:
@@ -438,7 +467,7 @@ func _on_add_confirmed() -> void:
 	var root := _project_root()
 	PmSync.add_or_update_dependency(root, pkg_name, spec)
 	_selected_pkg = pkg_name
-	_append_log("[godot-pm] Added dependency: %s" % pkg_name)
+	_append_log(PmI18n.t("log_added_dep", [pkg_name]))
 	_run_sync_async({}, false)
 
 
@@ -453,7 +482,7 @@ func _on_pkg_remove_pressed() -> void:
 		return
 	var root := _project_root()
 	PmSync.remove_dependency(root, _selected_pkg)
-	_append_log("[godot-pm] Removed dependency from manifest: %s" % _selected_pkg)
+	_append_log(PmI18n.t("log_removed_dep", [_selected_pkg]))
 	_selected_pkg = ""
 	_run_sync_async({}, false)
 
@@ -472,7 +501,7 @@ func _on_override_confirmed() -> void:
 		return
 	var root := _project_root()
 	PmSync.set_local_override(root, _override_target_pkg, _override_path.text.strip_edges())
-	_append_log("[godot-pm] Updated local override: %s" % _override_target_pkg)
+	_append_log(PmI18n.t("log_updated_override", [_override_target_pkg]))
 	_run_sync_async({}, false)
 
 
@@ -481,7 +510,7 @@ func _on_pkg_clear_override_pressed() -> void:
 		return
 	var root := _project_root()
 	PmSync.set_local_override(root, _selected_pkg, "")
-	_append_log("[godot-pm] Cleared local override: %s" % _selected_pkg)
+	_append_log(PmI18n.t("log_cleared_override", [_selected_pkg]))
 	_run_sync_async({}, false)
 
 
@@ -493,7 +522,7 @@ func _run_sync_async(options: Dictionary, is_startup: bool) -> void:
 	if _busy:
 		return
 	_busy = true
-	_status_label.text = "Syncing dependencies, please wait..."
+	_status_label.text = PmI18n.t("status_syncing")
 	refresh_view()
 
 	var root := _project_root()
@@ -515,10 +544,11 @@ func _on_sync_finished(result: Dictionary, is_startup: bool) -> void:
 
 	if not bool(result.get("ok", false)):
 		var err_msg := str(result.get("error", "Unknown error"))
-		_append_log("[error] Sync failed: %s" % err_msg)
-		push_error("[godot-pm] Sync failed: %s" % err_msg)
+		var formatted := PmI18n.t("log_sync_failed", [err_msg])
+		_append_log(formatted)
+		push_error(formatted)
 		refresh_view()
-		_status_label.text = "Sync failed. See log below."
+		_status_label.text = PmI18n.t("status_sync_failed")
 		return
 
 	# Refresh editor filesystem and auto-enable plugins.
@@ -528,7 +558,7 @@ func _on_sync_finished(result: Dictionary, is_startup: bool) -> void:
 		for addon_name in to_enable:
 			if not EditorInterface.is_plugin_enabled(addon_name):
 				EditorInterface.set_plugin_enabled(addon_name, true)
-				_append_log("[enable] Enabled plugin: %s" % addon_name)
+				_append_log(PmI18n.t("log_enabled_plugin", [addon_name]))
 
 	var changed := bool(result.get("changed", false))
 	var needs_restart := bool(result.get("needs_restart", false))
@@ -537,9 +567,9 @@ func _on_sync_finished(result: Dictionary, is_startup: bool) -> void:
 
 	refresh_view()
 	if changed:
-		_append_log("[godot-pm] Sync complete.")
+		_append_log(PmI18n.t("log_sync_complete"))
 	else:
-		_append_log("[godot-pm] All dependencies are up to date.")
+		_append_log(PmI18n.t("log_already_up_to_date"))
 
 	if is_startup and needs_restart and Engine.is_editor_hint():
 		var root := _project_root()
@@ -549,7 +579,7 @@ func _on_sync_finished(result: Dictionary, is_startup: bool) -> void:
 		if bool(manifest.get("auto_restart_on_sync", true)) and str(state.get("last_restart_fingerprint", "")) != fp:
 			state["last_restart_fingerprint"] = fp
 			PmManifest.save_state(root, state)
-			_append_log("[godot-pm] Dependencies installed. Restarting editor to load scripts/Autoloads/GDExtensions...")
+			_append_log(PmI18n.t("log_restarting"))
 			EditorInterface.restart_editor(true)
 
 
@@ -575,17 +605,17 @@ static func _project_root() -> String:
 static func _status_text(status: String) -> String:
 	match status:
 		"installed":
-			return "Installed"
+			return PmI18n.t("pkg_status_installed")
 		"missing":
-			return "Missing"
+			return PmI18n.t("pkg_status_missing")
 		"outdated":
-			return "Needs Sync"
+			return PmI18n.t("pkg_status_outdated")
 		"local_override":
-			return "Local Override"
+			return PmI18n.t("pkg_status_local_override")
 		"local":
-			return "Local"
+			return PmI18n.t("pkg_status_local")
 		"locked_only":
-			return "Locked Only"
+			return PmI18n.t("pkg_status_locked_only")
 		_:
 			return status
 

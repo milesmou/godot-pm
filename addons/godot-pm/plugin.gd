@@ -2,11 +2,11 @@
 extends EditorPlugin
 
 const PmDialog = preload("editor/pm_dialog.gd")
+const PmI18n = preload("editor/pm_i18n.gd")
 const PmManifest = preload("editor/pm_manifest.gd")
 const PmSync = preload("editor/pm_sync.gd")
 
-const MENU_ITEM := "Package Manager (godot-pm)"
-
+var _menu_item: String = ""
 var _dialog: PmDialog
 var _export_filter: EditorExportPlugin
 
@@ -32,12 +32,15 @@ class EditorOnlyExport extends EditorExportPlugin:
 func _enter_tree() -> void:
 	_export_filter = EditorOnlyExport.new()
 	add_export_plugin(_export_filter)
-	add_tool_menu_item(MENU_ITEM, _open_manager)
+	_menu_item = PmI18n.t("menu_item")
+	add_tool_menu_item(_menu_item, _open_manager)
 	call_deferred("_check_startup_sync")
 
 
 func _exit_tree() -> void:
-	remove_tool_menu_item(MENU_ITEM)
+	if not _menu_item.is_empty():
+		remove_tool_menu_item(_menu_item)
+		_menu_item = ""
 	remove_export_plugin(_export_filter)
 	if is_instance_valid(_dialog):
 		_dialog.queue_free()
@@ -71,7 +74,7 @@ func _check_startup_sync() -> void:
 	var state := PmManifest.load_state(root)
 	var fp := PmManifest.compute_fingerprint(root)
 	if not fp.is_empty() and str(state.get("last_failed_fingerprint", "")) == fp:
-		push_warning("[godot-pm] Previous auto-sync failed; skipping automatic retry. Open 'Project -> Tools -> %s' to retry manually." % MENU_ITEM)
+		push_warning(PmI18n.t("warn_skip_retry", [_menu_item]))
 		return
 
 	_ensure_dialog()
