@@ -2,9 +2,9 @@
 extends RefCounted
 ## Manifest, local override, lockfile, and local sync state I/O for godot-pm.
 
-const MANIFEST_FILE := "packages.json"
-const LOCK_FILE := "packages-lock.json"
-const LOCAL_FILE := "packages.local.json"
+const MANIFEST_FILE := "packages/packages.json"
+const LOCK_FILE := "packages/packages-lock.json"
+const LOCAL_FILE := "packages/packages.local.json"
 const STATE_REL_PATH := ".godot/godot-pm/state.json"
 const CACHE_REL_PATH := ".godot/godot-pm/cache"
 const SCHEMA_VERSION := 1
@@ -235,6 +235,9 @@ static func _read_json_dict(path: String) -> Dictionary:
 
 
 static func _write_json_dict(path: String, data: Dictionary) -> Error:
+	var dir_err := DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if dir_err != OK:
+		return dir_err
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()

@@ -22,9 +22,9 @@ class EditorOnlyExport extends EditorExportPlugin:
 		if path.begins_with(ADDON_PATH + "editor/") or path in [
 			ADDON_PATH + "plugin.gd",
 			ADDON_PATH + "plugin.cfg",
-			"res://packages.json",
-			"res://packages-lock.json",
-			"res://packages.local.json",
+			"res://packages/packages.json",
+			"res://packages/packages-lock.json",
+			"res://packages/packages.local.json",
 		]:
 			skip()
 

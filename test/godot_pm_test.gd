@@ -152,7 +152,7 @@ func _test_transitive_and_cycle() -> bool:
 	_init_git_repo(repo_b, {
 		"addons/pkg-b/plugin.cfg": "[plugin]\nname=\"pkg-b\"\nscript=\"plugin.gd\"\n",
 		"addons/pkg-b/plugin.gd": "@tool\nextends EditorPlugin\n",
-		"packages.json": JSON.stringify({
+		"packages/packages.json": JSON.stringify({
 			"schema_version": 1,
 			"dependencies": {
 				"pkg-a": {"git": repo_a, "branch": "main", "include": ["addons/pkg-a"]},
@@ -163,7 +163,7 @@ func _test_transitive_and_cycle() -> bool:
 	_init_git_repo(repo_a, {
 		"addons/pkg-a/plugin.cfg": "[plugin]\nname=\"pkg-a\"\nscript=\"plugin.gd\"\n",
 		"addons/pkg-a/plugin.gd": "@tool\nextends EditorPlugin\n",
-		"packages.json": JSON.stringify({
+		"packages/packages.json": JSON.stringify({
 			"schema_version": 1,
 			"dependencies": {
 				"pkg-b": {"git": repo_b, "branch": "main", "include": ["addons/pkg-b"]},
@@ -258,7 +258,7 @@ func _test_plugin_cfg_metadata() -> bool:
 	ok = _assert(str(cfg.get_value("plugin", "name", "")) == "godot-pm", "plugin name must be godot-pm") and ok
 	ok = _assert(str(cfg.get_value("plugin", "export_layout", "")) == "standard", "export_layout must be standard") and ok
 	var excl := str(cfg.get_value("plugin", "editor_exclude", ""))
-	ok = _assert(excl.contains("res://packages.json") and excl.contains("res://packages-lock.json") and excl.contains("res://packages.local.json"), "editor_exclude must list packages*.json") and ok
+	ok = _assert(excl.contains("res://packages/packages.json") and excl.contains("res://packages/packages-lock.json") and excl.contains("res://packages/packages.local.json"), "editor_exclude must list packages/packages*.json") and ok
 	return ok
 
 

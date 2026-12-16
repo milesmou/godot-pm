@@ -1,5 +1,5 @@
 .godot/
 .env.local
-packages.local.json
+packages/packages.local.json
 .DS_Store
 Thumbs.db
