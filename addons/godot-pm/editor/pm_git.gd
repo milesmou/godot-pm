@@ -42,6 +42,21 @@ static func cache_repo_dir(cache_root: String, url: String) -> String:
 	return cache_root.path_join("%s-%s" % [safe_slug, digest])
 
 
+static func apply_github_proxy(url: String, proxy_prefix: String) -> String:
+	var cleaned_url := url.strip_edges()
+	var proxy := proxy_prefix.strip_edges()
+	if proxy.is_empty() or cleaned_url.is_empty():
+		return cleaned_url
+	if not proxy.ends_with("/"):
+		proxy += "/"
+	if cleaned_url.begins_with(proxy):
+		return cleaned_url
+	var lower := cleaned_url.to_lower()
+	if lower.begins_with("https://github.com/") or lower.begins_with("http://github.com/"):
+		return proxy + cleaned_url
+	return cleaned_url
+
+
 static func ensure_git_checkout(
 	cache_root: String,
 	url: String,
@@ -49,8 +64,60 @@ static func ensure_git_checkout(
 	ref_value: String,
 	locked_commit: String = "",
 	prefer_locked: bool = true,
+	github_proxy: String = "",
 ) -> Dictionary:
-	var repo_dir := cache_repo_dir(cache_root, url)
+	var proxied := apply_github_proxy(url, github_proxy)
+	if proxied != url:
+		var proxy_res := _ensure_git_checkout_url(
+			cache_root,
+			url,
+			proxied,
+			ref_type,
+			ref_value,
+			locked_commit,
+			prefer_locked,
+		)
+		if bool(proxy_res.get("ok", false)):
+			proxy_res["used_proxy"] = true
+			return proxy_res
+		var direct_res := _ensure_git_checkout_url(
+			cache_root,
+			url,
+			url,
+			ref_type,
+			ref_value,
+			locked_commit,
+			prefer_locked,
+		)
+		if bool(direct_res.get("ok", false)):
+			direct_res["used_proxy"] = false
+			direct_res["proxy_fallback"] = true
+			return direct_res
+		return direct_res
+
+	var res := _ensure_git_checkout_url(
+		cache_root,
+		url,
+		url,
+		ref_type,
+		ref_value,
+		locked_commit,
+		prefer_locked,
+	)
+	res["used_proxy"] = false
+	return res
+
+
+static func _ensure_git_checkout_url(
+	cache_root: String,
+	canonical_url: String,
+	fetch_url: String,
+	ref_type: String,
+	ref_value: String,
+	locked_commit: String = "",
+	prefer_locked: bool = true,
+) -> Dictionary:
+	var repo_dir := cache_repo_dir(cache_root, canonical_url)
 	var mk_err := DirAccess.make_dir_recursive_absolute(cache_root)
 	if mk_err != OK:
 		return {"ok": false, "error": "Failed to create cache dir: %s (%d)" % [cache_root, mk_err]}
@@ -59,12 +126,12 @@ static func ensure_git_checkout(
 	if not DirAccess.dir_exists_absolute(git_dir):
 		if DirAccess.dir_exists_absolute(repo_dir):
 			remove_dir_recursive(repo_dir)
-		var clone_res := run_git(PackedStringArray(["clone", "--no-checkout", url, repo_dir]))
+		var clone_res := run_git(PackedStringArray(["clone", "--no-checkout", fetch_url, repo_dir]))
 		if not clone_res["ok"]:
-			return {"ok": false, "error": "git clone failed for %s: %s" % [url, clone_res["output"]]}
+			return {"ok": false, "error": "git clone failed for %s: %s" % [fetch_url, clone_res["output"]]}
 	else:
-		# Ensure origin URL matches in case cache folder collided or URL changed.
-		run_git(PackedStringArray(["remote", "set-url", "origin", url]), repo_dir)
+		# Ensure origin URL matches the active fetch URL (direct or proxied).
+		run_git(PackedStringArray(["remote", "set-url", "origin", fetch_url]), repo_dir)
 
 	var target_ref := ""
 	if prefer_locked and not locked_commit.is_empty():
@@ -86,28 +153,28 @@ static func ensure_git_checkout(
 			"tag":
 				var ft := run_git(PackedStringArray(["fetch", "--tags", "--force", "origin"]), repo_dir)
 				if not ft["ok"]:
-					return {"ok": false, "error": "git fetch tags failed for %s: %s" % [url, ft["output"]]}
+					return {"ok": false, "error": "git fetch tags failed for %s: %s" % [fetch_url, ft["output"]]}
 				target_ref = "refs/tags/" + ref_value
 			"branch":
 				var fb := run_git(PackedStringArray(["fetch", "--force", "origin", ref_value]), repo_dir)
 				if not fb["ok"]:
-					return {"ok": false, "error": "git fetch branch '%s' failed for %s: %s" % [ref_value, url, fb["output"]]}
+					return {"ok": false, "error": "git fetch branch '%s' failed for %s: %s" % [ref_value, fetch_url, fb["output"]]}
 				target_ref = "FETCH_HEAD"
 			_:
 				var fd := run_git(PackedStringArray(["fetch", "--force", "origin"]), repo_dir)
 				if not fd["ok"]:
-					return {"ok": false, "error": "git fetch failed for %s: %s" % [url, fd["output"]]}
+					return {"ok": false, "error": "git fetch failed for %s: %s" % [fetch_url, fd["output"]]}
 				target_ref = "FETCH_HEAD"
 
 	var co := run_git(PackedStringArray(["checkout", "--force", target_ref]), repo_dir)
 	if not co["ok"]:
-		return {"ok": false, "error": "git checkout '%s' failed for %s: %s" % [target_ref, url, co["output"]]}
+		return {"ok": false, "error": "git checkout '%s' failed for %s: %s" % [target_ref, fetch_url, co["output"]]}
 
 	run_git(PackedStringArray(["clean", "-fd"]), repo_dir)
 
 	var rev := run_git(PackedStringArray(["rev-parse", "HEAD"]), repo_dir)
 	if not rev["ok"]:
-		return {"ok": false, "error": "git rev-parse HEAD failed for %s: %s" % [url, rev["output"]]}
+		return {"ok": false, "error": "git rev-parse HEAD failed for %s: %s" % [fetch_url, rev["output"]]}
 
 	return {
 		"ok": true,

@@ -19,6 +19,10 @@ var _btn_add: Button
 var _btn_refresh: Button
 var _btn_restart: Button
 
+var _cb_proxy: CheckBox
+var _edit_proxy: LineEdit
+var _updating_proxy_ui: bool = false
+
 var _btn_pkg_update: Button
 var _btn_pkg_remove: Button
 var _btn_pkg_override: Button
@@ -83,6 +87,7 @@ func _apply_locale() -> void:
 	_btn_add.text = PmI18n.t("btn_add")
 	_btn_refresh.text = PmI18n.t("btn_refresh")
 	_btn_restart.text = PmI18n.t("btn_restart")
+	_cb_proxy.text = PmI18n.t("proxy_checkbox")
 
 	_tree.set_column_title(0, PmI18n.t("col_package"))
 	_tree.set_column_title(1, PmI18n.t("col_ref"))
@@ -120,6 +125,14 @@ func refresh_view() -> void:
 	_btn_add.disabled = _busy
 	_btn_refresh.disabled = _busy
 	_btn_restart.visible = _restart_recommended
+
+	_updating_proxy_ui = true
+	var active_proxy := PmManifest.get_effective_github_proxy(root)
+	_cb_proxy.button_pressed = not active_proxy.is_empty()
+	_cb_proxy.disabled = _busy
+	_edit_proxy.text = active_proxy if not active_proxy.is_empty() else PmManifest.DEFAULT_GITHUB_PROXY
+	_edit_proxy.editable = not _busy and _cb_proxy.button_pressed
+	_updating_proxy_ui = false
 
 	_entries = PmSync.get_package_entries(root) if has_manifest else []
 	_tree.clear()
@@ -193,6 +206,23 @@ func _build_ui() -> void:
 	_btn_restart.visible = false
 	_btn_restart.pressed.connect(_on_restart_pressed)
 	toolbar.add_child(_btn_restart)
+
+	# GitHub proxy acceleration bar
+	var proxy_bar := HBoxContainer.new()
+	proxy_bar.add_theme_constant_override("separation", 6)
+	root_vbox.add_child(proxy_bar)
+
+	_cb_proxy = CheckBox.new()
+	_cb_proxy.toggled.connect(_on_proxy_toggled)
+	proxy_bar.add_child(_cb_proxy)
+
+	_edit_proxy = LineEdit.new()
+	_edit_proxy.placeholder_text = PmManifest.DEFAULT_GITHUB_PROXY
+	_edit_proxy.text = PmManifest.DEFAULT_GITHUB_PROXY
+	_edit_proxy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_edit_proxy.text_submitted.connect(_on_proxy_text_submitted)
+	_edit_proxy.focus_exited.connect(_on_proxy_focus_exited)
+	proxy_bar.add_child(_edit_proxy)
 
 	# Main split
 	var split := HSplitContainer.new()
@@ -516,6 +546,47 @@ func _on_pkg_clear_override_pressed() -> void:
 
 func _on_restart_pressed() -> void:
 	EditorInterface.restart_editor(true)
+
+
+func _on_proxy_toggled(enabled: bool) -> void:
+	if _updating_proxy_ui:
+		return
+	_edit_proxy.editable = not _busy and enabled
+	var root := _project_root()
+	if enabled:
+		var proxy_url := _edit_proxy.text.strip_edges()
+		if proxy_url.is_empty():
+			proxy_url = PmManifest.DEFAULT_GITHUB_PROXY
+			_edit_proxy.text = proxy_url
+		var normalized := PmManifest.normalize_proxy_url(proxy_url)
+		_edit_proxy.text = normalized
+		PmManifest.set_local_github_proxy(root, normalized)
+		_append_log(PmI18n.t("proxy_enabled", [normalized]))
+	else:
+		PmManifest.set_local_github_proxy(root, "")
+		_append_log(PmI18n.t("proxy_disabled"))
+
+
+func _on_proxy_text_submitted(_new_text: String) -> void:
+	_save_proxy_if_enabled()
+
+
+func _on_proxy_focus_exited() -> void:
+	_save_proxy_if_enabled()
+
+
+func _save_proxy_if_enabled() -> void:
+	if _updating_proxy_ui or not _cb_proxy.button_pressed:
+		return
+	var root := _project_root()
+	var proxy_url := _edit_proxy.text.strip_edges()
+	if proxy_url.is_empty():
+		proxy_url = PmManifest.DEFAULT_GITHUB_PROXY
+	var normalized := PmManifest.normalize_proxy_url(proxy_url)
+	_edit_proxy.text = normalized
+	if PmManifest.get_effective_github_proxy(root) != normalized:
+		PmManifest.set_local_github_proxy(root, normalized)
+		_append_log(PmI18n.t("proxy_enabled", [normalized]))
 
 
 func _run_sync_async(options: Dictionary, is_startup: bool) -> void:

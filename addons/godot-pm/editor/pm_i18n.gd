@@ -74,6 +74,9 @@ const EN := {
 	"log_already_up_to_date": "[godot-pm] All dependencies are up to date.",
 	"log_restarting": "[godot-pm] Dependencies installed. Restarting editor to load scripts/Autoloads/GDExtensions...",
 	"warn_skip_retry": "[godot-pm] Previous auto-sync failed; skipping automatic retry. Open 'Project -> Tools -> %s' to retry manually.",
+	"proxy_checkbox": "GitHub Proxy:",
+	"proxy_enabled": "[godot-pm] GitHub proxy enabled: %s",
+	"proxy_disabled": "[godot-pm] GitHub proxy disabled.",
 }
 
 const ZH := {
@@ -146,6 +149,9 @@ const ZH := {
 	"log_already_up_to_date": "[godot-pm] 所有依赖已是最新。",
 	"log_restarting": "[godot-pm] 依赖已安装，正在重启编辑器以加载脚本/Autoload/GDExtension...",
 	"warn_skip_retry": "[godot-pm] 上次自动同步失败，已跳过自动重试；请通过“项目 -> 工具 -> %s”手动重试。",
+	"proxy_checkbox": "GitHub 加速代理:",
+	"proxy_enabled": "[godot-pm] 已启用 GitHub 加速代理: %s",
+	"proxy_disabled": "[godot-pm] 已关闭 GitHub 加速代理。",
 }
 
 

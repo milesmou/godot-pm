@@ -15,6 +15,7 @@ static func resolve_all(
 ) -> Dictionary:
 	var update_all := bool(options.get("update_all", false))
 	var update_packages: Array = options.get("update_packages", [])
+	var github_proxy := str(options.get("github_proxy", PmManifest.get_effective_github_proxy(project_root)))
 	var log_lines: Array[String] = []
 
 	var direct_deps: Dictionary = manifest.get("dependencies", {})
@@ -61,6 +62,7 @@ static func resolve_all(
 			effective_spec,
 			locked_entry,
 			not force_update,
+			github_proxy,
 			log_lines,
 		)
 		if not fetch_res["ok"]:
@@ -137,6 +139,7 @@ static func _fetch_package(
 	spec: Dictionary,
 	locked_entry: Dictionary,
 	prefer_locked: bool,
+	github_proxy: String,
 	log_lines: Array[String],
 ) -> Dictionary:
 	if spec.has("local") and not str(spec["local"]).is_empty():
@@ -170,7 +173,11 @@ static func _fetch_package(
 			locked_commit = str(locked_entry.get("commit", ""))
 
 	var label := locked_commit.substr(0, 8) if not locked_commit.is_empty() else (ref_val if not ref_val.is_empty() else "HEAD")
-	log_lines.append("[git] %s (%s @ %s)" % [pkg_name, git_url, label])
+	var proxied := PmGit.apply_github_proxy(git_url, github_proxy)
+	if proxied != git_url:
+		log_lines.append("[git] %s (%s @ %s via %s)" % [pkg_name, git_url, label, github_proxy])
+	else:
+		log_lines.append("[git] %s (%s @ %s)" % [pkg_name, git_url, label])
 
 	var co := PmGit.ensure_git_checkout(
 		cache_root,
@@ -179,9 +186,12 @@ static func _fetch_package(
 		ref_val,
 		locked_commit,
 		prefer_locked and not locked_commit.is_empty(),
+		github_proxy,
 	)
 	if not co["ok"]:
 		return co
+	if bool(co.get("proxy_fallback", false)):
+		log_lines.append("[proxy] %s proxy failed, fell back to direct GitHub URL" % pkg_name)
 
 	return {
 		"ok": true,

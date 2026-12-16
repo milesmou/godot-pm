@@ -21,6 +21,7 @@ func _init() -> void:
 	failed = not _test_remove_and_safety() or failed
 	failed = not _test_plugin_cfg_metadata() or failed
 	failed = not _test_i18n_auto_locale() or failed
+	failed = not _test_github_proxy() or failed
 
 	PmGit.remove_dir_recursive(_tmp_root)
 	if failed:
@@ -285,4 +286,47 @@ func _test_i18n_auto_locale() -> bool:
 	ok = _assert(PmI18n.is_chinese(), "zh_TW should be Chinese") and ok
 
 	PmI18n.set_locale_override("")
+	return ok
+
+
+func _test_github_proxy() -> bool:
+	var ok := true
+	# URL rewriting rules
+	ok = _assert(
+		PmGit.apply_github_proxy("https://github.com/milesmou/godot-pm.git", "https://gh-proxy.com")
+			== "https://gh-proxy.com/https://github.com/milesmou/godot-pm.git",
+		"proxy should normalize trailing slash and rewrite https://github.com URL"
+	) and ok
+	ok = _assert(
+		PmGit.apply_github_proxy("https://gh-proxy.com/https://github.com/milesmou/godot-pm.git", "https://gh-proxy.com/")
+			== "https://gh-proxy.com/https://github.com/milesmou/godot-pm.git",
+		"proxy should not double-prefix an already proxied URL"
+	) and ok
+	ok = _assert(
+		PmGit.apply_github_proxy("git@github.com:milesmou/godot-pm.git", "https://gh-proxy.com/")
+			== "git@github.com:milesmou/godot-pm.git",
+		"proxy must not rewrite SSH URLs"
+	) and ok
+	ok = _assert(
+		PmGit.apply_github_proxy("https://gitlab.com/owner/repo.git", "https://gh-proxy.com/")
+			== "https://gitlab.com/owner/repo.git",
+		"proxy must not rewrite non-GitHub URLs"
+	) and ok
+
+	# Config precedence: local overrides manifest, empty local disables manifest proxy, preserves overrides.
+	var proj := _tmp_root.path_join("proj_proxy")
+	DirAccess.make_dir_recursive_absolute(proj)
+	var m := PmManifest.create_default_manifest()
+	m["github_proxy"] = "https://gh-proxy.com"
+	PmManifest.save_manifest(proj, m)
+	ok = _assert(PmManifest.get_effective_github_proxy(proj) == "https://gh-proxy.com/", "manifest proxy normalized") and ok
+
+	PmSync.set_local_override(proj, "pkg-a", "../dev-a")
+	PmManifest.set_local_github_proxy(proj, "https://mirror.example.com")
+	ok = _assert(PmManifest.get_effective_github_proxy(proj) == "https://mirror.example.com/", "local proxy overrides manifest") and ok
+	ok = _assert(PmManifest.load_local_overrides(proj).has("pkg-a"), "setting local proxy preserves overrides") and ok
+
+	PmManifest.set_local_github_proxy(proj, "")
+	ok = _assert(PmManifest.get_effective_github_proxy(proj) == "", "empty local proxy explicitly disables manifest proxy") and ok
+	ok = _assert(PmManifest.load_local_overrides(proj).has("pkg-a"), "disabling local proxy still preserves overrides") and ok
 	return ok
