@@ -5,7 +5,7 @@ const PmDialog = preload("editor/pm_dialog.gd")
 const PmManifest = preload("editor/pm_manifest.gd")
 const PmSync = preload("editor/pm_sync.gd")
 
-const MENU_ITEM := "包管理器 (godot-pm)"
+const MENU_ITEM := "Package Manager (godot-pm)"
 
 var _dialog: PmDialog
 var _export_filter: EditorExportPlugin
@@ -71,7 +71,7 @@ func _check_startup_sync() -> void:
 	var state := PmManifest.load_state(root)
 	var fp := PmManifest.compute_fingerprint(root)
 	if not fp.is_empty() and str(state.get("last_failed_fingerprint", "")) == fp:
-		push_warning("[godot-pm] 上次自动同步失败，已跳过自动重试；请通过“项目 -> 工具 -> %s”手动重试。" % MENU_ITEM)
+		push_warning("[godot-pm] Previous auto-sync failed; skipping automatic retry. Open 'Project -> Tools -> %s' to retry manually." % MENU_ITEM)
 		return
 
 	_ensure_dialog()

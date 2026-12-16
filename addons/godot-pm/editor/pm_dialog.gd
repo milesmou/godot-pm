@@ -45,7 +45,7 @@ var _restart_recommended: bool = false
 func _init() -> void:
 	title = "Godot Package Manager (godot-pm)"
 	min_size = Vector2i(880, 580)
-	ok_button_text = "关闭"
+	ok_button_text = "Close"
 	_build_ui()
 	_build_add_dialog()
 	_build_override_dialog()
@@ -59,7 +59,7 @@ func open() -> void:
 func start_startup_sync() -> void:
 	refresh_view()
 	popup_centered(Vector2i(920, 620))
-	_append_log("[godot-pm] 检测到依赖缺失或变更，正在自动同步...")
+	_append_log("[godot-pm] Missing or updated dependencies detected. Starting automatic sync...")
 	_run_sync_async({}, true)
 
 
@@ -95,14 +95,14 @@ func refresh_view() -> void:
 	_update_details()
 
 	if not has_manifest:
-		_status_label.text = "当前工程尚未创建 packages.json，点击“初始化清单”或“添加包”开始。"
+		_status_label.text = "No packages.json found. Click 'Init Manifest' or '+ Add Package' to get started."
 	else:
 		var check := PmSync.needs_sync(root)
 		if bool(check["needed"]):
 			var reasons: Array = check["reasons"]
-			_status_label.text = "需要同步 (%d 项变更)" % reasons.size()
+			_status_label.text = "Sync required (%d change(s))" % reasons.size()
 		else:
-			_status_label.text = "所有依赖已同步 (%d 个包)" % _entries.size()
+			_status_label.text = "All dependencies up to date (%d package(s))" % _entries.size()
 
 
 func _build_ui() -> void:
@@ -118,27 +118,27 @@ func _build_ui() -> void:
 	root_vbox.add_child(toolbar)
 
 	_btn_init = Button.new()
-	_btn_init.text = "初始化清单"
+	_btn_init.text = "Init Manifest"
 	_btn_init.pressed.connect(_on_init_pressed)
 	toolbar.add_child(_btn_init)
 
 	_btn_sync = Button.new()
-	_btn_sync.text = "同步 (Sync)"
+	_btn_sync.text = "Sync"
 	_btn_sync.pressed.connect(_on_sync_pressed)
 	toolbar.add_child(_btn_sync)
 
 	_btn_update_all = Button.new()
-	_btn_update_all.text = "全部更新 (Update)"
+	_btn_update_all.text = "Update All"
 	_btn_update_all.pressed.connect(_on_update_all_pressed)
 	toolbar.add_child(_btn_update_all)
 
 	_btn_add = Button.new()
-	_btn_add.text = "+ 添加包"
+	_btn_add.text = "+ Add Package"
 	_btn_add.pressed.connect(_on_add_pressed)
 	toolbar.add_child(_btn_add)
 
 	_btn_refresh = Button.new()
-	_btn_refresh.text = "刷新"
+	_btn_refresh.text = "Refresh"
 	_btn_refresh.pressed.connect(refresh_view)
 	toolbar.add_child(_btn_refresh)
 
@@ -147,7 +147,7 @@ func _build_ui() -> void:
 	toolbar.add_child(spacer)
 
 	_btn_restart = Button.new()
-	_btn_restart.text = "重启编辑器以应用变更"
+	_btn_restart.text = "Restart Editor"
 	_btn_restart.visible = false
 	_btn_restart.pressed.connect(_on_restart_pressed)
 	toolbar.add_child(_btn_restart)
@@ -165,9 +165,9 @@ func _build_ui() -> void:
 	_tree.columns = 3
 	_tree.hide_root = true
 	_tree.column_titles_visible = true
-	_tree.set_column_title(0, "包名")
-	_tree.set_column_title(1, "版本 / 来源")
-	_tree.set_column_title(2, "状态")
+	_tree.set_column_title(0, "Package")
+	_tree.set_column_title(1, "Ref / Source")
+	_tree.set_column_title(2, "Status")
 	_tree.set_column_expand_ratio(0, 3)
 	_tree.set_column_expand_ratio(1, 3)
 	_tree.set_column_expand_ratio(2, 2)
@@ -194,32 +194,32 @@ func _build_ui() -> void:
 	right_vbox.add_child(pkg_actions)
 
 	_btn_pkg_update = Button.new()
-	_btn_pkg_update.text = "更新此包"
+	_btn_pkg_update.text = "Update Package"
 	_btn_pkg_update.disabled = true
 	_btn_pkg_update.pressed.connect(_on_pkg_update_pressed)
 	pkg_actions.add_child(_btn_pkg_update)
 
 	_btn_pkg_remove = Button.new()
-	_btn_pkg_remove.text = "移除"
+	_btn_pkg_remove.text = "Remove"
 	_btn_pkg_remove.disabled = true
 	_btn_pkg_remove.pressed.connect(_on_pkg_remove_pressed)
 	pkg_actions.add_child(_btn_pkg_remove)
 
 	_btn_pkg_override = Button.new()
-	_btn_pkg_override.text = "本地覆盖..."
+	_btn_pkg_override.text = "Local Override..."
 	_btn_pkg_override.disabled = true
 	_btn_pkg_override.pressed.connect(_on_pkg_override_pressed)
 	pkg_actions.add_child(_btn_pkg_override)
 
 	_btn_pkg_clear_override = Button.new()
-	_btn_pkg_clear_override.text = "清除本地覆盖"
+	_btn_pkg_clear_override.text = "Clear Override"
 	_btn_pkg_clear_override.visible = false
 	_btn_pkg_clear_override.pressed.connect(_on_pkg_clear_override_pressed)
 	pkg_actions.add_child(_btn_pkg_clear_override)
 
 	# Logs
 	var log_title := Label.new()
-	log_title.text = "同步日志"
+	log_title.text = "Sync Log"
 	root_vbox.add_child(log_title)
 
 	_log_box = TextEdit.new()
@@ -235,9 +235,9 @@ func _build_ui() -> void:
 
 func _build_add_dialog() -> void:
 	_add_dialog = ConfirmationDialog.new()
-	_add_dialog.title = "添加依赖包"
-	_add_dialog.ok_button_text = "添加并同步"
-	_add_dialog.min_size = Vector2i(520, 320)
+	_add_dialog.title = "Add Package Dependency"
+	_add_dialog.ok_button_text = "Add & Sync"
+	_add_dialog.min_size = Vector2i(540, 320)
 	_add_dialog.confirmed.connect(_on_add_confirmed)
 	add_child(_add_dialog)
 
@@ -247,21 +247,21 @@ func _build_add_dialog() -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	_add_dialog.add_child(grid)
 
-	_add_name = _add_form_line(grid, "包名 (kebab-case):", "godot-minigame")
+	_add_name = _add_form_line(grid, "Package Name (kebab-case):", "godot-minigame")
 
 	var src_lbl := Label.new()
-	src_lbl.text = "来源类型:"
+	src_lbl.text = "Source Type:"
 	grid.add_child(src_lbl)
 	_add_source_type = OptionButton.new()
-	_add_source_type.add_item("Git 仓库", 0)
-	_add_source_type.add_item("本地路径 (local)", 1)
+	_add_source_type.add_item("Git Repository", 0)
+	_add_source_type.add_item("Local Path (local)", 1)
 	_add_source_type.item_selected.connect(_on_add_source_type_changed)
 	grid.add_child(_add_source_type)
 
-	_add_source_url = _add_form_line(grid, "Git URL / 本地路径:", "https://github.com/owner/repo.git")
+	_add_source_url = _add_form_line(grid, "Git URL / Local Path:", "https://github.com/owner/repo.git")
 
 	var ref_lbl := Label.new()
-	ref_lbl.text = "版本引用 (Git):"
+	ref_lbl.text = "Git Ref:"
 	grid.add_child(ref_lbl)
 	var ref_row := HBoxContainer.new()
 	ref_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -277,29 +277,29 @@ func _build_add_dialog() -> void:
 	_add_ref_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ref_row.add_child(_add_ref_value)
 
-	_add_include = _add_form_line(grid, "Include 子目录 (逗号分隔，留空自动识别):", "addons/godot-minigame")
+	_add_include = _add_form_line(grid, "Include Paths (comma-separated, optional):", "addons/godot-minigame")
 
 	var en_lbl := Label.new()
-	en_lbl.text = "自动启用插件:"
+	en_lbl.text = "Auto Enable:"
 	grid.add_child(en_lbl)
 	_add_auto_enable = CheckBox.new()
 	_add_auto_enable.button_pressed = true
-	_add_auto_enable.text = "安装后自动在 project.godot 中启用"
+	_add_auto_enable.text = "Enable installed plugins automatically in project.godot"
 	grid.add_child(_add_auto_enable)
 
 
 func _build_override_dialog() -> void:
 	_override_dialog = ConfirmationDialog.new()
-	_override_dialog.title = "设置本地联调覆盖 (packages.local.json)"
-	_override_dialog.ok_button_text = "保存并同步"
-	_override_dialog.min_size = Vector2i(500, 140)
+	_override_dialog.title = "Set Local Override (packages.local.json)"
+	_override_dialog.ok_button_text = "Save & Sync"
+	_override_dialog.min_size = Vector2i(520, 140)
 	_override_dialog.confirmed.connect(_on_override_confirmed)
 	add_child(_override_dialog)
 
 	var vbox := VBoxContainer.new()
 	_override_dialog.add_child(vbox)
 	var hint := Label.new()
-	hint.text = "输入本机仓库路径（相对工程目录或绝对路径，不会修改 packages-lock.json）："
+	hint.text = "Enter a local repository path (relative to project root or absolute). Does not modify packages-lock.json:"
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(hint)
 	_override_path = LineEdit.new()
@@ -337,7 +337,7 @@ func _on_tree_item_selected() -> void:
 func _update_details() -> void:
 	var entry := _find_entry(_selected_pkg)
 	if entry.is_empty():
-		_detail_label.text = "[color=gray]在左侧选择一个包查看详情。[/color]"
+		_detail_label.text = "[color=gray]Select a package on the left to inspect its details.[/color]"
 		_btn_pkg_update.disabled = true
 		_btn_pkg_remove.disabled = true
 		_btn_pkg_override.disabled = true
@@ -346,27 +346,27 @@ func _update_details() -> void:
 
 	var lines: Array[String] = []
 	lines.append("[b]%s[/b]" % entry["name"])
-	lines.append("类型: %s" % ("直接依赖" if bool(entry["direct"]) else ("传递依赖 (由 %s 引入)" % str(entry["requested_by"]))))
-	lines.append("状态: %s" % _status_text(str(entry["status"])))
+	lines.append("Type: %s" % ("Direct" if bool(entry["direct"]) else ("Transitive (via %s)" % str(entry["requested_by"]))))
+	lines.append("Status: %s" % _status_text(str(entry["status"])))
 	if bool(entry["is_local_override"]):
-		lines.append("本地覆盖: [color=#f0c674]%s[/color]" % str(entry["override_local"]))
+		lines.append("Local Override: [color=#f0c674]%s[/color]" % str(entry["override_local"]))
 	if not str(entry["git"]).is_empty():
 		lines.append("Git: %s" % str(entry["git"]))
-		lines.append("引用: %s (%s)" % [str(entry["ref"]) if not str(entry["ref"]).is_empty() else "HEAD", str(entry["ref_type"])])
+		lines.append("Ref: %s (%s)" % [str(entry["ref"]) if not str(entry["ref"]).is_empty() else "HEAD", str(entry["ref_type"])])
 		if not str(entry["commit"]).is_empty():
-			lines.append("锁定 Commit: %s" % str(entry["commit"]))
+			lines.append("Locked Commit: %s" % str(entry["commit"]))
 	elif not str(entry["local"]).is_empty():
-		lines.append("本地路径: %s" % str(entry["local"]))
+		lines.append("Local Path: %s" % str(entry["local"]))
 
 	var inc: Array = entry["include"] if entry["include"] is Array else []
 	if not inc.is_empty():
 		lines.append("Include: %s" % ", ".join(inc))
 	var installed: Array = entry["installed_paths"] if entry["installed_paths"] is Array else []
 	if not installed.is_empty():
-		lines.append("已安装路径: %s" % ", ".join(installed))
+		lines.append("Installed Paths: %s" % ", ".join(installed))
 	var deps: Array = entry["dependencies"] if entry["dependencies"] is Array else []
 	if not deps.is_empty():
-		lines.append("子依赖: %s" % ", ".join(deps))
+		lines.append("Dependencies: %s" % ", ".join(deps))
 
 	_detail_label.text = "\n".join(lines)
 
@@ -383,9 +383,9 @@ func _on_init_pressed() -> void:
 	if not PmManifest.has_manifest(root):
 		var err := PmManifest.save_manifest(root, PmManifest.create_default_manifest())
 		if err == OK:
-			_append_log("[godot-pm] 已创建 res://packages.json")
+			_append_log("[godot-pm] Created res://packages.json")
 		else:
-			_append_log("[error] 创建 packages.json 失败 (%d)" % err)
+			_append_log("[error] Failed to create packages.json (%d)" % err)
 	refresh_view()
 
 
@@ -413,7 +413,7 @@ func _on_add_confirmed() -> void:
 	var pkg_name := _add_name.text.strip_edges()
 	var src_val := _add_source_url.text.strip_edges()
 	if pkg_name.is_empty() or src_val.is_empty():
-		_append_log("[warn] 包名和来源地址不能为空")
+		_append_log("[warn] Package name and source URL/path cannot be empty.")
 		return
 	var spec := {"auto_enable": _add_auto_enable.button_pressed}
 	if _add_source_type.selected == 0:
@@ -438,7 +438,7 @@ func _on_add_confirmed() -> void:
 	var root := _project_root()
 	PmSync.add_or_update_dependency(root, pkg_name, spec)
 	_selected_pkg = pkg_name
-	_append_log("[godot-pm] 已添加依赖: %s" % pkg_name)
+	_append_log("[godot-pm] Added dependency: %s" % pkg_name)
 	_run_sync_async({}, false)
 
 
@@ -453,7 +453,7 @@ func _on_pkg_remove_pressed() -> void:
 		return
 	var root := _project_root()
 	PmSync.remove_dependency(root, _selected_pkg)
-	_append_log("[godot-pm] 已从清单移除: %s" % _selected_pkg)
+	_append_log("[godot-pm] Removed dependency from manifest: %s" % _selected_pkg)
 	_selected_pkg = ""
 	_run_sync_async({}, false)
 
@@ -472,7 +472,7 @@ func _on_override_confirmed() -> void:
 		return
 	var root := _project_root()
 	PmSync.set_local_override(root, _override_target_pkg, _override_path.text.strip_edges())
-	_append_log("[godot-pm] 已更新本地覆盖: %s" % _override_target_pkg)
+	_append_log("[godot-pm] Updated local override: %s" % _override_target_pkg)
 	_run_sync_async({}, false)
 
 
@@ -481,7 +481,7 @@ func _on_pkg_clear_override_pressed() -> void:
 		return
 	var root := _project_root()
 	PmSync.set_local_override(root, _selected_pkg, "")
-	_append_log("[godot-pm] 已清除本地覆盖: %s" % _selected_pkg)
+	_append_log("[godot-pm] Cleared local override: %s" % _selected_pkg)
 	_run_sync_async({}, false)
 
 
@@ -493,7 +493,7 @@ func _run_sync_async(options: Dictionary, is_startup: bool) -> void:
 	if _busy:
 		return
 	_busy = true
-	_status_label.text = "正在同步依赖，请稍候..."
+	_status_label.text = "Syncing dependencies, please wait..."
 	refresh_view()
 
 	var root := _project_root()
@@ -514,11 +514,11 @@ func _on_sync_finished(result: Dictionary, is_startup: bool) -> void:
 		_append_log(str(line))
 
 	if not bool(result.get("ok", false)):
-		var err_msg := str(result.get("error", "未知错误"))
-		_append_log("[error] 同步失败: %s" % err_msg)
-		push_error("[godot-pm] 同步失败: %s" % err_msg)
+		var err_msg := str(result.get("error", "Unknown error"))
+		_append_log("[error] Sync failed: %s" % err_msg)
+		push_error("[godot-pm] Sync failed: %s" % err_msg)
 		refresh_view()
-		_status_label.text = "同步失败，请查看下方日志。"
+		_status_label.text = "Sync failed. See log below."
 		return
 
 	# Refresh editor filesystem and auto-enable plugins.
@@ -528,7 +528,7 @@ func _on_sync_finished(result: Dictionary, is_startup: bool) -> void:
 		for addon_name in to_enable:
 			if not EditorInterface.is_plugin_enabled(addon_name):
 				EditorInterface.set_plugin_enabled(addon_name, true)
-				_append_log("[enable] 已启用插件: %s" % addon_name)
+				_append_log("[enable] Enabled plugin: %s" % addon_name)
 
 	var changed := bool(result.get("changed", false))
 	var needs_restart := bool(result.get("needs_restart", false))
@@ -537,9 +537,9 @@ func _on_sync_finished(result: Dictionary, is_startup: bool) -> void:
 
 	refresh_view()
 	if changed:
-		_append_log("[godot-pm] 同步完成。")
+		_append_log("[godot-pm] Sync complete.")
 	else:
-		_append_log("[godot-pm] 所有依赖已是最新。")
+		_append_log("[godot-pm] All dependencies are up to date.")
 
 	if is_startup and needs_restart and Engine.is_editor_hint():
 		var root := _project_root()
@@ -549,7 +549,7 @@ func _on_sync_finished(result: Dictionary, is_startup: bool) -> void:
 		if bool(manifest.get("auto_restart_on_sync", true)) and str(state.get("last_restart_fingerprint", "")) != fp:
 			state["last_restart_fingerprint"] = fp
 			PmManifest.save_state(root, state)
-			_append_log("[godot-pm] 依赖已安装，正在重启编辑器以加载脚本/Autoload/GDExtension...")
+			_append_log("[godot-pm] Dependencies installed. Restarting editor to load scripts/Autoloads/GDExtensions...")
 			EditorInterface.restart_editor(true)
 
 
@@ -575,17 +575,17 @@ static func _project_root() -> String:
 static func _status_text(status: String) -> String:
 	match status:
 		"installed":
-			return "已安装"
+			return "Installed"
 		"missing":
-			return "未安装"
+			return "Missing"
 		"outdated":
-			return "待同步"
+			return "Needs Sync"
 		"local_override":
-			return "本地覆盖"
+			return "Local Override"
 		"local":
-			return "本地包"
+			return "Local"
 		"locked_only":
-			return "仅在锁文件"
+			return "Locked Only"
 		_:
 			return status
 
