@@ -2,9 +2,11 @@
 extends RefCounted
 ## Manifest, local override, lockfile, and local sync state I/O for godot-pm.
 
+const PACKAGES_DIR := "packages"
 const MANIFEST_FILE := "packages/packages.json"
 const LOCK_FILE := "packages/packages-lock.json"
 const LOCAL_FILE := "packages/packages.local.json"
+const GDIGNORE_FILE := "packages/.gdignore"
 const STATE_REL_PATH := ".godot/godot-pm/state.json"
 const CACHE_REL_PATH := ".godot/godot-pm/cache"
 const SCHEMA_VERSION := 1
@@ -70,6 +72,7 @@ static func load_manifest(project_root: String) -> Dictionary:
 
 
 static func save_manifest(project_root: String, manifest: Dictionary) -> Error:
+	_ensure_packages_gdignore(project_root)
 	return _write_json_dict(manifest_path(project_root), manifest)
 
 
@@ -104,6 +107,7 @@ static func save_local_overrides(project_root: String, overrides: Dictionary) ->
 		if FileAccess.file_exists(path):
 			return DirAccess.remove_absolute(path)
 		return OK
+	_ensure_packages_gdignore(project_root)
 	return _write_json_dict(path, {
 		"schema_version": SCHEMA_VERSION,
 		"overrides": overrides,
@@ -125,7 +129,20 @@ static func load_lockfile(project_root: String) -> Dictionary:
 
 
 static func save_lockfile(project_root: String, lockfile: Dictionary) -> Error:
+	_ensure_packages_gdignore(project_root)
 	return _write_json_dict(lock_path(project_root), lockfile)
+
+
+static func _ensure_packages_gdignore(project_root: String) -> void:
+	var gdignore_path := project_root.path_join(GDIGNORE_FILE)
+	if FileAccess.file_exists(gdignore_path):
+		return
+	var dir_err := DirAccess.make_dir_recursive_absolute(gdignore_path.get_base_dir())
+	if dir_err != OK:
+		return
+	var f := FileAccess.open(gdignore_path, FileAccess.WRITE)
+	if f != null:
+		f.close()
 
 
 static func load_state(project_root: String) -> Dictionary:

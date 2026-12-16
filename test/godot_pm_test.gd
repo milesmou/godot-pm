@@ -79,6 +79,7 @@ func _test_manifest_and_overrides() -> bool:
 		"pkg-b": "file:../local-b",
 	}
 	ok = _assert(PmManifest.save_manifest(proj, m) == OK, "save_manifest should succeed") and ok
+	ok = _assert(FileAccess.file_exists(proj.path_join("packages/.gdignore")), "packages/.gdignore should be created automatically") and ok
 	var loaded := PmManifest.load_manifest(proj)
 	var deps: Dictionary = loaded["dependencies"]
 	ok = _assert(deps.has("pkg-a") and deps.has("pkg-b"), "loaded deps should contain pkg-a and pkg-b") and ok
